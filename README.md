@@ -56,5 +56,12 @@ make REGISTRY=ghcr.io REGISTRY_USERNAME=<username> installer
 ```
 The disk image is written to `checkouts/talos/_out/metal-arm64.raw.xz`. All three steps push images to `REGISTRY/REGISTRY_USERNAME`.
 
+### NVMe on a Compute Module 5
+The Raspberry Pi device tree leaves the PCIe x1 port disabled unless `config.txt` turns it on, and the overlay's own
+`config.txt` doesn't. The build therefore appends `dtparam=pciex1` to it (the overlay's `configTxtAppend` option, set by
+`CONFIG_TXT_APPEND` in the Makefile) in both the installer and the disk image, so an NVMe on the M.2 slot shows up in
+`talosctl get disks` and survives `talosctl upgrade`. Override it with `make CONFIG_TXT_APPEND=<line> installer`. This
+only covers Linux: whether the EEPROM bootloader sees the drive is a separate, hardware-level matter.
+
 ## License
 See [LICENSE](LICENSE).
