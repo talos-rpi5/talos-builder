@@ -17,8 +17,7 @@ EXTENSIONS ?= \
 	ghcr.io/siderolabs/iscsi-tools:v0.2.0@sha256:584e1d106e424d3e17ddd43bddf892b386748f10d11a9fd024a358f0d42c0a2e
 EXTENSION_ARGS = $(foreach ext,$(EXTENSIONS),--system-extension-image=$(ext))
 
-# config.txt line (overlay `configTxtAppend`) that enables the PCIe x1 port, which the Pi device tree
-# leaves off, so Linux can see a CM5's NVMe. In the installer and disk image; one line, no spaces.
+# Enables PCIe x1 (off in the Pi device tree) so Linux sees a CM5's NVMe. One line, no spaces.
 CONFIG_TXT_APPEND ?= dtparam=pciex1
 OVERLAY_OPTION_ARGS = --overlay-option=configTxtAppend=$(CONFIG_TXT_APPEND)
 
