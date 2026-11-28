@@ -102,8 +102,11 @@ drop 4K-only options (`THP_SWAP`, `MESON_SM`, `DRM_XE`, …). After `olddefconfi
 ## Talos
 The [siderolabs/talos](https://github.com/siderolabs/talos) repository is where packages and Talos come together. We'll need to customise the list of available kernel modules to be copied in to the initramfs.
 
-`make patches` applies every `*.patch` in `patches/siderolabs/<repo>/` in sorted order. Currently the only talos patch
-is `0001-Patched-for-Raspberry-Pi-5.patch` (RPi5 specific `hack/modules-arm64.txt`, regenerated on every upgrade, see below).
+`make patches` applies every `*.patch` in `patches/siderolabs/<repo>/` in sorted order. Currently there are two talos patches:
+`0001-Patched-for-Raspberry-Pi-5.patch` (RPi5 specific `hack/modules-arm64.txt`, regenerated on every upgrade, see below) and
+`0002-Bump-dis-vulncheck-to-drop-the-unfetchable-dp-mocking.patch`, which bumps `dis-vulncheck` in `tools/go.mod` because
+`github.com/ONSdigital/dp-mocking v0.11.0` (reached through it) can no longer be downloaded, so `go mod download` fails on a
+cold module cache. Drop 0002 once the Talos release you build has no `ONSdigital` in `tools/go.mod`; upstream `main` already does.
 
 The disk image is generated with the overlay's `rpi5` imager profile (`profiles/rpi5/rpi5.yaml` in sbc-raspberrypi5,
 `imager rpi5 ...` in the Makefile), like Image Factory does for upstream SBC overlays. It selects GRUB and `.xz` output.
