@@ -17,14 +17,8 @@ EXTENSIONS ?= \
 	ghcr.io/siderolabs/iscsi-tools:v0.2.0@sha256:584e1d106e424d3e17ddd43bddf892b386748f10d11a9fd024a358f0d42c0a2e
 EXTENSION_ARGS = $(foreach ext,$(EXTENSIONS),--system-extension-image=$(ext))
 
-# A line appended to config.txt on the EFI partition, through the overlay's
-# `configTxtAppend` option. The overlay's own config.txt never enables the PCIe
-# x1 port, and the Raspberry Pi device tree leaves it disabled, so without this
-# Linux cannot see an NVMe on a CM5 even though the EEPROM bootloader (which
-# probes PCIe itself) can. It is baked into both the installer image and the disk
-# image, so `talosctl upgrade` keeps it. A single line, no spaces (it is passed
-# through the shell as one argument); use more `--overlay-option` flags or an
-# `@file` value for anything more.
+# config.txt line (overlay `configTxtAppend`) that enables the PCIe x1 port, which the Pi device tree
+# leaves off, so Linux can see a CM5's NVMe. In the installer and disk image; one line, no spaces.
 CONFIG_TXT_APPEND ?= dtparam=pciex1
 OVERLAY_OPTION_ARGS = --overlay-option=configTxtAppend=$(CONFIG_TXT_APPEND)
 
