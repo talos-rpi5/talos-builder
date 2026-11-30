@@ -112,6 +112,9 @@ installer for disk images, so firmware, `u-boot.bin` and `config.txt` would be m
 
 After building, check that the image's EFI partition contains `u-boot.bin`, `config.txt` and the firmware (`bcm2712-*.dtb`, `overlays/`), e.g. with `mdir -i metal-arm64.raw@@1M -/ ::/` (after `xz -d`). The image should have EFI, BIOS, BOOT and META partitions.
 
+Also check that `config.txt` ends with the `configTxtAppend` line from the Makefile (`dtparam=pciex1`): without it Linux
+can't see an NVMe on a CM5. `mtype -i metal-arm64.raw@@1M ::/config.txt | tail -3` shows it.
+
 1. Try to apply the patches. If there are errors proceed to step 2, if not no further changes are needed.
 ```
 make patches-talos
