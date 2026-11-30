@@ -1,0 +1,188 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 30 Nov 2026 00:20:26 +0000
+Subject: [PATCH] Find the GRUB BOOT partition by UUID, not by the first disk
+
+The EFI image's built-in prefix is (hd0,gpt3)/grub, so GRUB only looks for
+grub.cfg on whichever disk the firmware happens to enumerate first. On a node
+with more than one disk (an eMMC and an NVMe on a Raspberry Pi CM5), that is
+not necessarily the disk GRUB was loaded from, and it drops to a bare grub>
+prompt.
+
+Embed an early config that searches for the BOOT filesystem by UUID and points
+the prefix at it. If no filesystem has that UUID, the built-in prefix still
+applies. The BIOS image keeps the old prefix, as there hd0 is the boot disk.
+---
+ .../v1alpha1/bootloader/grub/install.go       | 58 +++++++++++++
+ .../bootloader/grub/install_internal_test.go  | 86 +++++++++++++++++++
+ 2 files changed, 144 insertions(+)
+ create mode 100644 internal/app/machined/pkg/runtime/v1alpha1/bootloader/grub/install_internal_test.go
+
+diff --git a/internal/app/machined/pkg/runtime/v1alpha1/bootloader/grub/install.go b/internal/app/machined/pkg/runtime/v1alpha1/bootloader/grub/install.go
+index 04336ee..efb3de7 100644
+--- a/internal/app/machined/pkg/runtime/v1alpha1/bootloader/grub/install.go
++++ b/internal/app/machined/pkg/runtime/v1alpha1/bootloader/grub/install.go
+@@ -192,6 +192,19 @@ func (c *Config) generateGrubImage(ctx context.Context, opts options.InstallOpti
+ 		"--compression",
+ 		"xz",
+ 	}
++
++	// The built-in prefix assumes hd0, which is wrong with more than one disk: find BOOT by UUID.
++	if bootUUID := bootFilesystemUUID(opts.BlkidInfo); bootUUID != "" {
++		earlyConfig, cleanup, err := writeEarlyConfig(bootUUID)
++		if err != nil {
++			return err
++		}
++
++		defer cleanup()
++
++		args = append(args, "--config", earlyConfig)
++	}
++
+ 	args = append(args, grubModules...)
+ 
+ 	if _, err := cmd.RunWithOptions(
+@@ -222,6 +235,51 @@ func (c *Config) generateGrubImage(ctx context.Context, opts options.InstallOpti
+ 	return nil
+ }
+ 
++// bootFilesystemUUID returns the BOOT filesystem's UUID, or "" if unknown.
++func bootFilesystemUUID(info *blkid.Info) string {
++	if info == nil {
++		return ""
++	}
++
++	for _, part := range info.Parts {
++		if part.PartitionLabel != nil && *part.PartitionLabel == constants.BootPartitionLabel && part.UUID != nil {
++			return part.UUID.String()
++		}
++	}
++
++	return ""
++}
++
++// earlyConfig is embedded in the EFI image; if no filesystem matches, the built-in prefix still applies.
++const earlyConfig = `search --no-floppy --fs-uuid --set=root %s
++set prefix=($root)/grub
++`
++
++// writeEarlyConfig writes earlyConfig to a temp file; the returned func removes it.
++func writeEarlyConfig(bootUUID string) (string, func(), error) {
++	f, err := os.CreateTemp("", "grub-early-*.cfg")
++	if err != nil {
++		return "", nil, fmt.Errorf("failed to create grub early config: %w", err)
++	}
++
++	cleanup := func() { os.Remove(f.Name()) } //nolint:errcheck
++
++	if _, err = fmt.Fprintf(f, earlyConfig, bootUUID); err != nil {
++		f.Close() //nolint:errcheck
++		cleanup()
++
++		return "", nil, fmt.Errorf("failed to write grub early config: %w", err)
++	}
++
++	if err = f.Close(); err != nil {
++		cleanup()
++
++		return "", nil, fmt.Errorf("failed to write grub early config: %w", err)
++	}
++
++	return f.Name(), cleanup, nil
++}
++
+ //nolint:gocyclo
+ func (c *Config) copyAssets(opts options.InstallOptions) error {
+ 	cmdline := opts.Cmdline
+diff --git a/internal/app/machined/pkg/runtime/v1alpha1/bootloader/grub/install_internal_test.go b/internal/app/machined/pkg/runtime/v1alpha1/bootloader/grub/install_internal_test.go
+new file mode 100644
+index 0000000..e0ee148
+--- /dev/null
++++ b/internal/app/machined/pkg/runtime/v1alpha1/bootloader/grub/install_internal_test.go
+@@ -0,0 +1,86 @@
++// This Source Code Form is subject to the terms of the Mozilla Public
++// License, v. 2.0. If a copy of the MPL was not distributed with this
++// file, You can obtain one at http://mozilla.org/MPL/2.0/.
++
++package grub
++
++import (
++	"os"
++	"testing"
++
++	"github.com/google/uuid"
++	"github.com/siderolabs/go-blockdevice/v2/blkid"
++	"github.com/stretchr/testify/assert"
++	"github.com/stretchr/testify/require"
++)
++
++func TestBootFilesystemUUID(t *testing.T) {
++	t.Parallel()
++
++	bootUUID := uuid.MustParse("be6fcb82-b5e8-4133-8afd-f33db761debe")
++	otherUUID := uuid.MustParse("11111111-2222-3333-4444-555555555555")
++	boot, efi := "BOOT", "EFI"
++
++	for _, test := range []struct {
++		name     string
++		info     *blkid.Info
++		expected string
++	}{
++		{
++			name: "no info",
++		},
++		{
++			name: "no partitions",
++			info: &blkid.Info{},
++		},
++		{
++			name: "boot partition",
++			info: &blkid.Info{
++				Parts: []blkid.NestedProbeResult{
++					{NestedResult: blkid.NestedResult{PartitionLabel: &efi}, ProbeResult: blkid.ProbeResult{UUID: &otherUUID}},
++					{NestedResult: blkid.NestedResult{PartitionLabel: &boot}, ProbeResult: blkid.ProbeResult{UUID: &bootUUID}},
++				},
++			},
++			expected: "be6fcb82-b5e8-4133-8afd-f33db761debe",
++		},
++		{
++			name: "boot partition without a filesystem UUID",
++			info: &blkid.Info{
++				Parts: []blkid.NestedProbeResult{
++					{NestedResult: blkid.NestedResult{PartitionLabel: &boot}},
++				},
++			},
++		},
++		{
++			name: "unlabelled partition",
++			info: &blkid.Info{
++				Parts: []blkid.NestedProbeResult{
++					{ProbeResult: blkid.ProbeResult{UUID: &bootUUID}},
++				},
++			},
++		},
++	} {
++		t.Run(test.name, func(t *testing.T) {
++			t.Parallel()
++
++			assert.Equal(t, test.expected, bootFilesystemUUID(test.info))
++		})
++	}
++}
++
++func TestWriteEarlyConfig(t *testing.T) {
++	t.Parallel()
++
++	path, cleanup, err := writeEarlyConfig("be6fcb82-b5e8-4133-8afd-f33db761debe")
++	require.NoError(t, err)
++
++	contents, err := os.ReadFile(path)
++	require.NoError(t, err)
++
++	assert.Equal(t, "search --no-floppy --fs-uuid --set=root be6fcb82-b5e8-4133-8afd-f33db761debe\nset prefix=($root)/grub\n", string(contents))
++
++	cleanup()
++
++	_, err = os.Stat(path)
++	assert.ErrorIs(t, err, os.ErrNotExist)
++}
