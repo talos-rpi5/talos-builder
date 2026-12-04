@@ -103,7 +103,15 @@ drop 4K-only options (`THP_SWAP`, `MESON_SM`, `DRM_XE`, …). After `olddefconfi
 The [siderolabs/talos](https://github.com/siderolabs/talos) repository is where packages and Talos come together. We'll need to customise the list of available kernel modules to be copied in to the initramfs.
 
 `make patches` applies every `*.patch` in `patches/siderolabs/<repo>/` in sorted order. Currently the only talos patch
-is `0001-Patched-for-Raspberry-Pi-5.patch` (RPi5 specific `hack/modules-arm64.txt`, regenerated on every upgrade, see below).
+is `0001-Patched-for-Raspberry-Pi-5.patch`. It changes two files:
+
+| File | Change |
+|---|---|
+| `hack/modules-arm64.txt` | RPi5 specific module list, regenerated on every upgrade (see below) |
+| `pkg/machinery/constants/constants.go` | `DefaultKernelVersion` set to the release of the RPi kernel (e.g. `6.18.60-talos`) instead of upstream's |
+
+`DefaultKernelVersion` must match the module directory of our kernel (`/usr/lib/modules/<version>`, i.e. `VERSION.PATCHLEVEL.SUBLEVEL`
+from the RPi source's `Makefile` + `CONFIG_LOCALVERSION`).
 
 The disk image is generated with the overlay's `rpi5` imager profile (`profiles/rpi5/rpi5.yaml` in sbc-raspberrypi5,
 `imager rpi5 ...` in the Makefile), like Image Factory does for upstream SBC overlays. It selects GRUB and `.xz` output.
@@ -125,6 +133,8 @@ make patches-talos
 ```
 cd checkouts/talos
 cp <updated modules-arm64.txt> hack/modules-arm64.txt
+# set DefaultKernelVersion to the RPi kernel release, e.g. "6.18.60-talos"
+$EDITOR pkg/machinery/constants/constants.go
 git commit -am 'Patched for Raspberry Pi 5'
 git format-patch --output-directory "../../patches/siderolabs/talos" HEAD~1
 ```

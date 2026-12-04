@@ -1,11 +1,12 @@
-From dcedcdd838fcccc19b847695c3f6ac0b963eca66 Mon Sep 17 00:00:00 2001
+From 123be32a459d48fb353c5a416e869c6f40de6970 Mon Sep 17 00:00:00 2001
 From: Patrick Hunziker <patrick@hunziker.io>
 Date: Sun, 15 Nov 2026 12:14:31 +0100
 Subject: [PATCH] Patched for Raspberry Pi 5
 
 ---
- hack/modules-arm64.txt | 181 +++++++++++++++++------------------------
- 1 file changed, 73 insertions(+), 108 deletions(-)
+ hack/modules-arm64.txt               | 181 +++++++++++----------------
+ pkg/machinery/constants/constants.go |   2 +-
+ 2 files changed, 74 insertions(+), 109 deletions(-)
 
 diff --git a/hack/modules-arm64.txt b/hack/modules-arm64.txt
 index 1911ab5d7..93dfcb7bf 100644
@@ -341,6 +342,19 @@ index 1911ab5d7..93dfcb7bf 100644
 +kernel/sound/soc/codecs/snd-soc-hdmi-codec.ko
 +kernel/sound/soc/snd-soc-core.ko
 +kernel/sound/soundcore.ko
+diff --git a/pkg/machinery/constants/constants.go b/pkg/machinery/constants/constants.go
+index f120ad003..bfeb99f38 100644
+--- a/pkg/machinery/constants/constants.go
++++ b/pkg/machinery/constants/constants.go
+@@ -20,7 +20,7 @@ var SupportedArchitectures = []string{
+ 
+ const (
+ 	// DefaultKernelVersion is the default Linux kernel version.
+-	DefaultKernelVersion = "6.18.65-talos"
++	DefaultKernelVersion = "6.18.60-talos"
+ 
+ 	// KernelParamConfig is the kernel parameter name for specifying the URL.
+ 	// to the config.
 -- 
 2.54.0 (Apple Git-157)
 
