@@ -1,0 +1,73 @@
+From ec27070c358828f4a21e80c191890b0b030ddec1 Mon Sep 17 00:00:00 2001
+From: Patrick Hunziker <patrick@hunziker.io>
+Date: Fri, 4 Dec 2026 10:45:09 +0100
+Subject: [PATCH] chore: bump dis-vulncheck
+
+Backport of siderolabs/talos@72085fbf469e1eb74b09e43d7777e0ba985a7426
+to v1.14.7 (release-1.14 doesn't have it yet).
+
+Drops the ONSdigital dependency chain, which required `github.com/ONSdigital/dp-mocking`:
+the module was deleted upstream and the Go proxy no longer serves it, so go mod download
+in the build-go stage failed and broke every Docker-based target.
+
+Unlike upstream, github.com/hokaccha/go-prettyjson is kept as an indirect requirement.
+
+---
+ tools/go.mod |  5 +----
+ tools/go.sum | 10 ++--------
+ 2 files changed, 3 insertions(+), 12 deletions(-)
+
+diff --git a/tools/go.mod b/tools/go.mod
+index 5b9621a72..b3553649c 100644
+--- a/tools/go.mod
++++ b/tools/go.mod
+@@ -103,9 +103,6 @@ require (
+ 	github.com/Microsoft/go-winio v0.6.3-0.20251027160822-ad3df93bed29 // indirect
+ 	github.com/Microsoft/hcsshim v0.15.0-rc.3 // indirect
+ 	github.com/MirrexOne/unqueryvet v1.5.4 // indirect
+-	github.com/ONSdigital/dp-api-clients-go/v2 v2.282.0 // indirect
+-	github.com/ONSdigital/dp-net/v3 v3.11.0 // indirect
+-	github.com/ONSdigital/log.go/v2 v2.5.2 // indirect
+ 	github.com/OneOfOne/xxhash v1.2.8 // indirect
+ 	github.com/OpenPeeDeeP/depguard/v2 v2.2.1 // indirect
+ 	github.com/ProtonMail/go-crypto v1.4.1 // indirect
+@@ -482,7 +479,7 @@ require (
+ 	github.com/segmentio/asm v1.2.1 // indirect
+ 	github.com/segmentio/encoding v0.5.4 // indirect
+ 	github.com/sergi/go-diff v1.4.0 // indirect
+-	github.com/shanduur/dis-vulncheck v0.0.0-20260708185140-0c30eb543ad8 // indirect
++	github.com/shanduur/dis-vulncheck v0.0.0-20261125101115-22f75d7796f5 // indirect
+ 	github.com/shopspring/decimal v1.4.0 // indirect
+ 	github.com/siderolabs/deep-copy v0.5.8 // indirect
+ 	github.com/siderolabs/gen v0.8.7 // indirect
+diff --git a/tools/go.sum b/tools/go.sum
+index d61f91cb3..65176a56e 100644
+--- a/tools/go.sum
++++ b/tools/go.sum
+@@ -184,12 +184,6 @@ github.com/Microsoft/hcsshim v0.15.0-rc.3 h1:ZTNzOp0QwJ1EiL3zopSOawIG0j7zAvzJx0r
+ github.com/Microsoft/hcsshim v0.15.0-rc.3/go.mod h1:VhDiwXgb8cEJxO9H57YL4NNIYqvZKpqvSDcimLyo7m8=
+ github.com/MirrexOne/unqueryvet v1.5.4 h1:38QOxShO7JmMWT+eCdDMbcUgGCOeJphVkzzRgyLJgsQ=
+ github.com/MirrexOne/unqueryvet v1.5.4/go.mod h1:fs9Zq6eh1LRIhsDIsxf9PONVUjYdFHdtkHIgZdJnyPU=
+-github.com/ONSdigital/dp-api-clients-go/v2 v2.282.0 h1:9eR5jGMrJ7FIuALydLISRXefaZFnTvGxvX/ni7OlDNc=
+-github.com/ONSdigital/dp-api-clients-go/v2 v2.282.0/go.mod h1:vniCZ0iYfIQ5llsBigUS2khr8cSN1eXEsOKGYlopWHI=
+-github.com/ONSdigital/dp-net/v3 v3.11.0 h1:oLaP0cFem0KKvxeg9ozPUux5yCGRUWlB+XQPEtzt6yU=
+-github.com/ONSdigital/dp-net/v3 v3.11.0/go.mod h1:ur4LLCvd2xW2jpa785pElE6HB2bPvszZxdAjqv0XFGg=
+-github.com/ONSdigital/log.go/v2 v2.5.2 h1:V6NYtbi+thHYTwckxOXPklZUgQCNBo1/fyPPIutu4V4=
+-github.com/ONSdigital/log.go/v2 v2.5.2/go.mod h1:KZNEweCUHD8dKwhlvoRvgd2Y2aUIuU3H9/MmbFyVzW8=
+ github.com/OneOfOne/xxhash v1.2.2/go.mod h1:HSdplMjZKSmBqAxg5vPj2TmRDmfkzw+cTzAElWljhcU=
+ github.com/OneOfOne/xxhash v1.2.8 h1:31czK/TI9sNkxIKfaUfGlU47BAxQ0ztGgd9vPyqimf8=
+ github.com/OneOfOne/xxhash v1.2.8/go.mod h1:eZbhyaAYD41SGSSsnmcpxVoRiQ/MPUTjUdIIOT9Um7Q=
+@@ -1389,8 +1383,8 @@ github.com/sergi/go-diff v1.1.0/go.mod h1:STckp+ISIX8hZLjrqAeVduY0gWCT9IjLuqbuNX
+ github.com/sergi/go-diff v1.2.0/go.mod h1:STckp+ISIX8hZLjrqAeVduY0gWCT9IjLuqbuNXdaHfM=
+ github.com/sergi/go-diff v1.4.0 h1:n/SP9D5ad1fORl+llWyN+D6qoUETXNZARKjyY2/KVCw=
+ github.com/sergi/go-diff v1.4.0/go.mod h1:A0bzQcvG0E7Rwjx0REVgAGH58e96+X0MeOfepqsbeW4=
+-github.com/shanduur/dis-vulncheck v0.0.0-20260708185140-0c30eb543ad8 h1:juhM2oFjR4I+PMe9YQ4ONJLXdKD1Pc+x5OJiHLZiXAk=
+-github.com/shanduur/dis-vulncheck v0.0.0-20260708185140-0c30eb543ad8/go.mod h1:emZAda0JjevA3xPV6MAESKv4PVgEblnVOz3JwDoiRuU=
++github.com/shanduur/dis-vulncheck v0.0.0-20261125101115-22f75d7796f5 h1:g5DbiHJX6WhkNP80aPmyaMhEpolK7x1tv8lxo96GbfI=
++github.com/shanduur/dis-vulncheck v0.0.0-20261125101115-22f75d7796f5/go.mod h1:+ne55RN5utg2kTRN5MdyWXSHFSfIpwBgeE6Aclr+zNw=
+ github.com/shopspring/decimal v1.3.1/go.mod h1:DKyhrW/HYNuLGql+MJL6WCR6knT2jwCFRcu2hWCYk4o=
+ github.com/shopspring/decimal v1.4.0 h1:bxl37RwXBklmTi0C79JfXCEBD1cqqHt0bbgBAGFp81k=
+ github.com/shopspring/decimal v1.4.0/go.mod h1:gawqmDU56v4yIKSwfBSFip1HdCCXN8/+DMd9qYNcwME=
+-- 
+2.54.0 (Apple Git-157)
+
