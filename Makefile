@@ -1,10 +1,10 @@
-PKG_VERSION = release-1.14
-TALOS_VERSION = v1.14.7
+PKG_VERSION = release-1.15
+TALOS_VERSION = v1.15.0
 SBCOVERLAY_VERSION = main
 
-PKG_REF = a1a4897db70d69ca5b2d8466668b5d3f7d405840
+PKG_REF = 5d965caf48f547123b3fa4932cd29be6f9aae35b
 TALOS_REF =
-SBCOVERLAY_REF = 2309c3483b495039e5526418e595281b678e91c9
+SBCOVERLAY_REF = ad6f57fc02e0e060fa09e68731c6605d6cceb577
 
 REGISTRY ?= ghcr.io
 REGISTRY_USERNAME ?= talos-rpi5
@@ -14,7 +14,7 @@ TAG ?= $(shell git describe --tags --exact-match)
 
 EXTENSIONS ?= \
 	ghcr.io/siderolabs/gvisor:20260831.0@sha256:7c6cdd8e52baca1ca21e0c8f8d241ba0cda0e687dd4a9ac12baa3adae89e832c \
-	ghcr.io/siderolabs/iscsi-tools:v0.2.0@sha256:584e1d106e424d3e17ddd43bddf892b386748f10d11a9fd024a358f0d42c0a2e
+	ghcr.io/siderolabs/iscsi-tools:v0.2.0@sha256:0258f5f4e1e3e760775b24066907b25d276db0246100900840ffb9c81d0b825a
 EXTENSION_ARGS = $(foreach ext,$(EXTENSIONS),--system-extension-image=$(ext))
 
 PKG_REPOSITORY = https://github.com/siderolabs/pkgs.git
@@ -82,12 +82,15 @@ patches: patches-pkgs patches-talos
 #
 # Kernel
 #
+# TAG is pinned: since release-1.15 the pkgs Makefile tags images with $GITHUB_REF_NAME on tag builds
+# (e.g. kernel:v1.15.0-rc0), but the overlay and installer steps look for kernel:$(PKGS_TAG).
 .PHONY: kernel
 kernel:
 	cd "$(CHECKOUTS_DIRECTORY)/pkgs" && \
 		$(MAKE) \
 			REGISTRY=$(REGISTRY) USERNAME=$(REGISTRY_USERNAME) PUSH=$(PUSH) \
 			PLATFORM=linux/arm64 \
+			TAG=$(PKGS_TAG) \
 			kernel
 
 
